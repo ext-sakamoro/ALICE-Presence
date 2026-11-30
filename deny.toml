@@ -1,5 +1,5 @@
 # cargo-deny 設定 (reference_alice_ci_canonical_template 準拠 minimal 版)
-# ALICE-Presence は依存 0 のため exception / ignore 空、license allowlist のみ
+# exception / ignore は空、license allowlist のみ
 
 [graph]
 targets = []

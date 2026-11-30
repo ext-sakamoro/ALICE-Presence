@@ -18,7 +18,7 @@ fn main() {
         cfg.proximity_threshold, cfg.require_mutual
     );
 
-    // 各自の Ed25519 鍵 (本番は Identity::generate(&mut OsRng) を各端末で)
+    // 各自の Ed25519 鍵 (本番は Identity::generate を各端末で)
     let id_alice = Identity::from_seed([0xA1; 32]);
     let id_bob = Identity::from_seed([0xB0; 32]);
     let id_charlie = Identity::from_seed([0xC4; 32]);
@@ -27,7 +27,7 @@ fn main() {
     let charlie = PartyInfo::new(VivaldiCoord::new(80.0, 80.0), &id_charlie, 3);
 
     // challenge は検証者側が乱数で引く (Bob → Alice 用 / Alice → Bob 用)
-    let challenges = ExchangeChallenges::random(&mut rand_core::OsRng);
+    let challenges = ExchangeChallenges::random(&mut rand_core::UnwrapErr(getrandom::SysRng));
 
     let ts_ns: u64 = 1_723_000_000_000_000_000;
 

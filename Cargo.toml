@@ -1,7 +1,7 @@
 [package]
 name = "alice-presence"
 publish = false
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 authors = ["Moroya Sakamoto <sakamoro@alicelaw.net>"]
 description = "Phase synchronization of presence — proof of encounter via Ed25519 challenge-response, Vivaldi coordinates, and minimal P2P sync"
@@ -10,10 +10,16 @@ repository = "https://github.com/ext-sakamoro/ALICE-Presence"
 keywords = ["presence", "ed25519", "vivaldi", "p2p", "proximity"]
 
 [dependencies]
-# 暗号 primitive は自作しない: 署名 = Ed25519 (dalek)、hash = BLAKE3
-ed25519-dalek = { version = "2", default-features = false, features = ["std", "rand_core", "zeroize"] }
+# 暗号 primitive は自作しない: 署名 = Ed25519 (alice-sign)、hash = BLAKE3
+alice-sign = { version = "0.2", git = "https://github.com/ext-sakamoro/ALICE-Sign", branch = "main", features = ["rand"] }
+# 公開鍵の符号の検査だけ (alice-sign の検証は bool を返し、鍵の不正と署名の不正を分けない)
+ed25519-dalek = { version = "3", default-features = false, features = ["fast", "zeroize"] }
 blake3 = { version = "1", default-features = false }
-rand_core = { version = "0.6", features = ["getrandom"] }
+rand_core = { version = "0.10", default-features = false }
+
+[dev-dependencies]
+# OS の乱数 (SysRng)
+getrandom = { version = "0.4", features = ["sys_rng"] }
 
 [profile.release]
 opt-level = 3

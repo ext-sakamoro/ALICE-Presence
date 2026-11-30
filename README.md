@@ -7,7 +7,7 @@ Replaces business cards with a protocol in which two parties sign the same encou
 ## Features
 
 - Vivaldi network coordinates for proximity estimation
-- Ed25519 identities (`ed25519-dalek`) with verifier-issued 32-byte challenges — no self-reported "verified" flag anywhere
+- Ed25519 identities (`alice-sign`) with verifier-issued 32-byte challenges — no self-reported "verified" flag anywhere
 - Both parties sign one transcript (ids, timestamp, proximity payload, both public keys, both challenges) → tampering, replay and proof splicing are caught by signature verification
 - 18-byte presence events compatible with ALICE-Sync
 - Verifier-side `verify_record` / `verify_record_with_keys` (pin the counterpart's public key learned out of band)
@@ -38,11 +38,13 @@ use alice_presence::{
     PresenceConfig, VerifyResult, VivaldiCoord,
 };
 
-let id_a = Identity::generate(&mut rand_core::OsRng);
-let id_b = Identity::generate(&mut rand_core::OsRng);
+// rand_core 0.10 and getrandom 0.4 (feature `sys_rng`)
+let mut rng = rand_core::UnwrapErr(getrandom::SysRng);
+let id_a = Identity::generate(&mut rng);
+let id_b = Identity::generate(&mut rng);
 let a = PartyInfo::new(VivaldiCoord::new(0.0, 0.0), &id_a, 1);
 let b = PartyInfo::new(VivaldiCoord::new(1.0, 1.0), &id_b, 2);
-let challenges = ExchangeChallenges::random(&mut rand_core::OsRng);
+let challenges = ExchangeChallenges::random(&mut rng);
 
 let record = execute_presence_protocol(&a, &b, &challenges, 1000, &PresenceConfig::default()).unwrap();
 assert_eq!(verify_record(&record), VerifyResult::Valid);
