@@ -4,6 +4,9 @@ All notable changes to ALICE-Presence will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- `tests/golden_ed25519.rs`: RFC 8032 public keys, golden proof bytes and the error each kind of bad key or signature gives, from an implementation independent of the signature library
+
 ### Changed
 - Licence: `MIT OR Apache-2.0` → `LicenseRef-Proprietary`
 
