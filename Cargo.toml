@@ -12,6 +12,8 @@ keywords = ["presence", "ed25519", "vivaldi", "p2p", "proximity"]
 [dependencies]
 # 暗号 primitive は自作しない: 署名 = Ed25519 (alice-sign)、hash = BLAKE3
 alice-sign = { version = "0.3", git = "https://github.com/ext-sakamoro/ALICE-Sign", branch = "main", features = ["rand"] }
+# 距離の平方根 (どの target でも同じ bit)
+alice-det-math = { version = "0.6", git = "https://github.com/ext-sakamoro/ALICE-DetMath", branch = "main" }
 blake3 = { version = "1", default-features = false }
 rand_core = { version = "0.10", default-features = false }
 

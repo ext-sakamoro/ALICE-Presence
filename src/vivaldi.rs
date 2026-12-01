@@ -3,7 +3,12 @@
 //! 2D coordinates with height term for network distance estimation.
 //! Distance model: sqrt((x1-x2)^2 + (y1-y2)^2) + h1 + h2
 //!
+//! The square root of the sum is `alice_det_math::hypot64`, so a distance (which
+//! enters the signed payload of a proof) has the same bits on every target.
+//!
 //! Author: Moroya Sakamoto
+
+use alice_det_math::hypot64;
 
 use crate::hash64;
 
@@ -41,7 +46,7 @@ impl VivaldiCoord {
     pub fn distance(&self, other: &Self) -> f64 {
         let dx = self.x - other.x;
         let dy = self.y - other.y;
-        dx.hypot(dy) + self.height + other.height
+        hypot64(dx, dy) + self.height + other.height
     }
 
     /// 64-bit identifier of the coordinate (BLAKE3 prefix).
@@ -72,7 +77,7 @@ impl VivaldiCoord {
         } else {
             let dx = self.x - other.x;
             let dy = self.y - other.y;
-            let euclidean = dx.hypot(dy);
+            let euclidean = hypot64(dx, dy);
             if euclidean < 1e-15 {
                 self.x += cc * error * 0.5;
                 self.y += cc * error * 0.5;
@@ -95,6 +100,29 @@ impl VivaldiCoord {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn distance_is_within_one_ulp_of_the_exact_root() {
+        use std::f64::consts::FRAC_1_SQRT_2;
+
+        // oracle: sqrt(x^2 + y^2) in exact rational arithmetic (integer square root
+        // with 400 fractional bits), rounded to the nearest f64
+        let golden: [(f64, f64, u64); 8] = [
+            (1.0, 2.0, 0x4001_e377_9b97_f4a8),
+            (0.1, 0.3, 0x3fd4_3d13_6248_490f),
+            (123.456, -789.012, 0x4088_f4e5_9fc8_ba50),
+            (0.001, 7.25, 0x401d_0000_04a0_d18d),
+            (3.0, 4.0, 0x4014_0000_0000_0000),
+            (-5.5, 1_000_000.0, 0x412e_8480_0001_fb83),
+            (FRAC_1_SQRT_2, FRAC_1_SQRT_2, 0x3ff0_0000_0000_0000),
+            (2.5e-8, 9.9, 0x4023_cccc_cccc_cccd),
+        ];
+        let origin = VivaldiCoord::new(0.0, 0.0);
+        for (x, y, exact) in golden {
+            let d = VivaldiCoord::new(x, y).distance(&origin);
+            assert!(d.to_bits().abs_diff(exact) <= 1, "({x}, {y}): {d}");
+        }
+    }
 
     #[test]
     fn same_point_zero_height() {
