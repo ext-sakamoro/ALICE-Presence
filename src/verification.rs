@@ -100,7 +100,7 @@ pub fn verify_record_with_keys(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::identity::Identity;
+    use crate::identity::{ChallengeProof, Identity};
     use crate::protocol::{
         execute_presence_protocol, ExchangeChallenges, PartyInfo, PresenceConfig,
     };
@@ -121,6 +121,53 @@ mod tests {
             &PresenceConfig::default(),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn the_signed_payload_starts_with_the_golden_distance_bits() {
+        // oracle: as in `vivaldi::tests::distance_has_the_golden_bits`
+        let proof = ProximityProof::prove(
+            &VivaldiCoord::new(98.693, -86.482),
+            &VivaldiCoord::new(0.0, 0.0),
+            500.0,
+        );
+        assert_eq!(
+            proof.canonical_bytes()[..8],
+            0x4060_6721_d7ef_4884_u64.to_le_bytes()
+        );
+    }
+
+    #[test]
+    fn a_record_whose_distance_has_another_last_bit_still_verifies() {
+        // a record made when the distance came from the platform hypot: the stored
+        // bits are what was signed, and nothing recomputes them
+        let (ia, ib) = ids();
+        let a = PartyInfo::new(VivaldiCoord::new(98.693, -86.482), &ia, 1);
+        let b = PartyInfo::new(VivaldiCoord::new(0.0, 0.0), &ib, 2);
+        let config = PresenceConfig {
+            proximity_threshold: 500.0,
+            ..PresenceConfig::default()
+        };
+        let mut r = execute_presence_protocol(
+            &a,
+            &b,
+            &ExchangeChallenges::from_seed([5; 32]),
+            100,
+            &config,
+        )
+        .expect("proximate");
+        let now = r.proximity.distance;
+        r.proximity.distance = f64::from_bits(0x4060_6721_d7ef_4885);
+        assert_ne!(now.to_bits(), r.proximity.distance.to_bits());
+        r.proximity.content_hash = crate::hash64(&r.proximity.canonical_bytes());
+        // unsigned, the other bits are refused
+        assert_eq!(verify_record(&r), VerifyResult::SignatureInvalidA);
+
+        let transcript = r.transcript();
+        r.proof_a = ChallengeProof::prove(&ia, r.proof_a.challenge, &transcript);
+        r.proof_b = ChallengeProof::prove(&ib, r.proof_b.challenge, &transcript);
+        r.content_hash = r.compute_content_hash();
+        assert_eq!(verify_record(&r), VerifyResult::Valid);
     }
 
     #[test]

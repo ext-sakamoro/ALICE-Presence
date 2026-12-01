@@ -102,12 +102,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn distance_is_within_one_ulp_of_the_exact_root() {
+    fn distance_has_the_golden_bits() {
         use std::f64::consts::FRAC_1_SQRT_2;
 
         // oracle: sqrt(x^2 + y^2) in exact rational arithmetic (integer square root
-        // with 400 fractional bits), rounded to the nearest f64
-        let golden: [(f64, f64, u64); 8] = [
+        // with 400 fractional bits), rounded to the nearest f64. On the first six the
+        // C library of one platform gives the neighbouring f64, so a return to
+        // `f64::hypot` is red there
+        let golden: [(f64, f64, u64); 14] = [
+            (98.693, -86.482, 0x4060_6721_d7ef_4884),
+            (85.76, -54.084, 0x4059_58ef_aa12_908e),
+            (84.248, 22.647, 0x4055_cf48_dd3f_c2d6),
+            (76.462, 8.723, 0x4053_3d4f_46df_b3b4),
+            (-90.879, -37.152, 0x4058_8b81_0f6f_356f),
+            (-61.033, -79.437, 0x4059_0b46_4a10_7906),
             (1.0, 2.0, 0x4001_e377_9b97_f4a8),
             (0.1, 0.3, 0x3fd4_3d13_6248_490f),
             (123.456, -789.012, 0x4088_f4e5_9fc8_ba50),
@@ -118,9 +126,9 @@ mod tests {
             (2.5e-8, 9.9, 0x4023_cccc_cccc_cccd),
         ];
         let origin = VivaldiCoord::new(0.0, 0.0);
-        for (x, y, exact) in golden {
+        for (x, y, bits) in golden {
             let d = VivaldiCoord::new(x, y).distance(&origin);
-            assert!(d.to_bits().abs_diff(exact) <= 1, "({x}, {y}): {d}");
+            assert_eq!(d.to_bits(), bits, "({x}, {y}): {d}");
         }
     }
 

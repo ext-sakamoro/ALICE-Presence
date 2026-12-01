@@ -9,7 +9,7 @@ All notable changes to ALICE-Presence will be documented in this file.
 
 - `ChallengeProof::verify` gives `ProofError::InvalidPublicKey` (was `InvalidSignature`) for a public key of small order or in a non-canonical encoding; a key off the curve gives it as before. The proof bytes and the other rejections are unchanged (`tests/golden_ed25519.rs`)
 
-- `VivaldiCoord::distance` (and the proximity payload it enters) takes its root from `alice_det_math::hypot64` instead of the platform `hypot`: the bits are the same on every target and can differ from earlier ones in the last place. A record made before still verifies (the stored distance is what is signed)
+- `VivaldiCoord::distance` (and the proximity payload it enters) takes its root from `alice_det_math::hypot64` instead of the platform `hypot`: the bits are the same on every target and can differ from earlier ones in the last place. The outputs that can differ: `VivaldiCoord::distance` and `update`, `ProximityProof::{distance, content_hash, canonical_bytes}`, the group's `max_distance`, the distances of the spatial index, and the transcripts, signatures and content hashes made over them; `is_proximate` can differ only for a distance within the last place of its threshold. No semantics id is pinned on them. A record made before still verifies (the stored distance is what is signed); the new bits are pinned by golden tests
 
 ### Security
 - Signing and `verify_strict` go through `alice-sign` 0.3, which takes `curve25519-dalek` 5.1.0 (RUSTSEC-2026-0620) and checks a public key when it is read. `ed25519-dalek` is no longer a direct dependency
