@@ -220,3 +220,35 @@ fn a_non_canonical_key_is_an_invalid_key() {
         Err(ProofError::InvalidPublicKey)
     ));
 }
+
+#[test]
+fn a_small_order_r_under_an_ordinary_key_is_an_invalid_signature() {
+    // R is the identity point and S = k * a over the signed message of the first
+    // golden: S*B = R + k*A holds, so a check that is not the strict one accepts it
+    let g = &goldens()[0];
+    let challenge = Challenge::from_seed([g.challenge; 32]);
+    let signature: [u8; 64] = bytes(concat!(
+        "0100000000000000000000000000000000000000000000000000000000000000",
+        "b6b2ef364e0fbb0715ee7f96be0b17066cda590058887a46b1d78e9cc4657c04"
+    ));
+
+    let mut message = alice_presence::identity::SIGNING_DOMAIN.to_vec();
+    message.extend_from_slice(&[g.challenge; 32]);
+    message.extend_from_slice(&g.transcript);
+    let key = alice_sign::PublicKey::from_bytes(&bytes(g.public_key)).expect("an ordinary key");
+    assert!(
+        key.verify(&message, &alice_sign::Signature(signature)),
+        "the check that is not strict accepts this signature"
+    );
+
+    let proof = ChallengeProof {
+        public_key: bytes(g.public_key),
+        challenge,
+        signature,
+    };
+    assert!(verifies_as(
+        &proof,
+        &g.transcript,
+        Err(ProofError::InvalidSignature)
+    ));
+}

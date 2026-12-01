@@ -194,8 +194,9 @@ impl ChallengeProof {
     ///
     /// `expected_challenge` is the value the verifier issued — it is compared
     /// first, so a proof for any other challenge (a replay) fails before the
-    /// signature is even looked at. Uses `verify_strict` (rejects malleable /
-    /// small-order keys).
+    /// signature is even looked at. The key is checked when it is
+    /// read (on the curve, canonical, not of small order), and the signature by
+    /// `verify_strict` (refuses an unreduced S and a small-order R).
     ///
     /// # Errors
     ///
