@@ -3,9 +3,15 @@
 version = 4
 
 [[package]]
+name = "alice-det-math"
+version = "0.6.1"
+source = "git+https://github.com/ext-sakamoro/ALICE-DetMath?branch=main#fa1cf4793a0dfea253db5a2f2669ff12e6d16c0b"
+
+[[package]]
 name = "alice-presence"
 version = "0.3.0"
 dependencies = [
+ "alice-det-math",
  "alice-sign",
  "blake3",
  "getrandom",

@@ -792,7 +792,7 @@ step "security-audit.yml / package-integrity: Tests of scripts/package_integrity
 step "security-audit.yml / package-integrity: Package integrity (package, unpack, build on its own)"
 (
   gh_step security-audit.yml.package-integrity
-( export CARGO_TERM_COLOR="always"; python3 scripts/package_integrity.py --expect-in-lock alice-sign )
+( export CARGO_TERM_COLOR="always"; python3 scripts/package_integrity.py --expect-in-lock alice-sign --expect-in-lock alice-det-math )
 )
 
 step "security-audit.yml / deny: Run cargo deny"
