@@ -8,6 +8,7 @@ All notable changes to ALICE-Presence will be documented in this file.
 - `tests/golden_ed25519.rs`: RFC 8032 public keys, golden proof bytes and the error each kind of bad key or signature gives, from an implementation independent of the signature library
 
 ### Changed
+- CI: the package check is the shared `scripts/package_integrity.py` (`cargo package` alone looks a git dependency up in the registry), with its test and the scripts it imports
 - Licence: `MIT OR Apache-2.0` → `LicenseRef-Proprietary`
 
 ## [0.2.0] - 2026-09-16
