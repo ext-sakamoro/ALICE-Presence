@@ -160,7 +160,7 @@ fn every_flipped_signature_bit_is_an_invalid_signature() {
 }
 
 #[test]
-fn a_small_order_key_is_an_invalid_signature_not_an_invalid_key() {
+fn a_small_order_key_is_an_invalid_key() {
     // the identity point as the key with R = B, S = 1: S*B = R + k*A holds for
     // every message, so a check without the small-order rule accepts it
     let mut public_key = [0u8; 32];
@@ -178,7 +178,7 @@ fn a_small_order_key_is_an_invalid_signature_not_an_invalid_key() {
         assert!(verifies_as(
             &proof,
             transcript,
-            Err(ProofError::InvalidSignature)
+            Err(ProofError::InvalidPublicKey)
         ));
     }
 }
@@ -188,6 +188,26 @@ fn bytes_that_are_no_point_are_an_invalid_key() {
     // y = 2 has no x on the curve
     let mut public_key = [0u8; 32];
     public_key[0] = 2;
+    let g = &goldens()[0];
+    let proof = ChallengeProof {
+        public_key,
+        challenge: Challenge::from_seed([g.challenge; 32]),
+        signature: bytes(g.signature),
+    };
+    assert!(verifies_as(
+        &proof,
+        &g.transcript,
+        Err(ProofError::InvalidPublicKey)
+    ));
+}
+
+#[test]
+fn a_non_canonical_key_is_an_invalid_key() {
+    // y = p + 3: the point y = 3 (on the curve, not of small order) written with
+    // an unreduced y
+    let mut public_key = [0xffu8; 32];
+    public_key[0] = 0xf0;
+    public_key[31] = 0x7f;
     let g = &goldens()[0];
     let proof = ChallengeProof {
         public_key,

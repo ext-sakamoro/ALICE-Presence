@@ -4,6 +4,14 @@ All notable changes to ALICE-Presence will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (breaking)
+- `Identity::generate`, `Challenge::random`, `ExchangeChallenges::random` take `rand_core` 0.10's `CryptoRng` (were 0.6's `CryptoRng + RngCore`); `rand_core::OsRng` no longer exists, pass `rand_core::UnwrapErr(getrandom::SysRng)`. Version 0.3.0
+
+- `ChallengeProof::verify` gives `ProofError::InvalidPublicKey` (was `InvalidSignature`) for a public key of small order or in a non-canonical encoding; a key off the curve gives it as before. The proof bytes and the other rejections are unchanged (`tests/golden_ed25519.rs`)
+
+### Security
+- Signing and `verify_strict` go through `alice-sign` 0.3, which takes `curve25519-dalek` 5.1.0 (RUSTSEC-2026-0620) and checks a public key when it is read. `ed25519-dalek` is no longer a direct dependency
+
 ### Added
 - `tests/golden_ed25519.rs`: RFC 8032 public keys, golden proof bytes and the error each kind of bad key or signature gives, from an implementation independent of the signature library
 

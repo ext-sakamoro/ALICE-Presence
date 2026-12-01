@@ -96,7 +96,7 @@ jobs:
         run: python3 scripts/test_package_integrity.py
 
       - name: Package integrity (package, unpack, build on its own)
-        run: python3 scripts/package_integrity.py
+        run: python3 scripts/package_integrity.py --expect-in-lock alice-sign
 
   deny:
     needs: changes

@@ -17,8 +17,8 @@
 
 use core::fmt;
 
-use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
-use rand_core::{CryptoRng, RngCore};
+use alice_sign::{KeyPair, Signature};
+use rand_core::CryptoRng;
 
 /// Domain separator prepended to every signed message so a presence proof can
 /// never be confused with a signature made by the same key for another
@@ -36,20 +36,21 @@ pub type PublicKey = [u8; 32];
 /// `Debug` prints the public key only.
 #[derive(Clone)]
 pub struct Identity {
-    signing_key: SigningKey,
+    key_pair: KeyPair,
 }
 
 impl Identity {
     /// Generate a fresh identity from a cryptographic RNG.
     ///
     /// ```
-    /// let id = alice_presence::Identity::generate(&mut rand_core::OsRng);
+    /// let mut rng = rand_core::UnwrapErr(getrandom::SysRng);
+    /// let id = alice_presence::Identity::generate(&mut rng);
     /// assert_ne!(id.public_key(), [0u8; 32]);
     /// ```
     #[must_use]
-    pub fn generate<R: CryptoRng + RngCore>(rng: &mut R) -> Self {
+    pub fn generate<R: CryptoRng>(rng: &mut R) -> Self {
         Self {
-            signing_key: SigningKey::generate(rng),
+            key_pair: KeyPair::generate(rng),
         }
     }
 
@@ -57,18 +58,18 @@ impl Identity {
     #[must_use]
     pub fn from_seed(seed: [u8; 32]) -> Self {
         Self {
-            signing_key: SigningKey::from_bytes(&seed),
+            key_pair: KeyPair::from_seed(&seed),
         }
     }
 
     /// Public key to share with counterparts / verifiers.
     #[must_use]
     pub fn public_key(&self) -> PublicKey {
-        self.signing_key.verifying_key().to_bytes()
+        *self.key_pair.public().as_bytes()
     }
 
     fn sign(&self, message: &[u8]) -> Signature {
-        self.signing_key.sign(message)
+        self.key_pair.sign(message)
     }
 }
 
@@ -93,7 +94,7 @@ pub struct Challenge(pub [u8; 32]);
 impl Challenge {
     /// Draw a fresh challenge from a cryptographic RNG.
     #[must_use]
-    pub fn random<R: CryptoRng + RngCore>(rng: &mut R) -> Self {
+    pub fn random<R: CryptoRng>(rng: &mut R) -> Self {
         let mut bytes = [0u8; 32];
         rng.fill_bytes(&mut bytes);
         Self(bytes)
@@ -126,7 +127,8 @@ impl fmt::Debug for Challenge {
 pub enum ProofError {
     /// The proof answers a different challenge than the verifier issued.
     ChallengeMismatch,
-    /// The public key bytes do not decode to a valid Ed25519 point.
+    /// The public key bytes are not a usable Ed25519 key: no point on the curve,
+    /// not the canonical encoding of one, or a point of small order.
     InvalidPublicKey,
     /// The signature does not verify under the public key for this transcript.
     InvalidSignature,
@@ -184,7 +186,7 @@ impl ChallengeProof {
         Self {
             public_key: identity.public_key(),
             challenge,
-            signature: signature.to_bytes(),
+            signature: signature.0,
         }
     }
 
@@ -206,11 +208,14 @@ impl ChallengeProof {
         if self.challenge != *expected_challenge {
             return Err(ProofError::ChallengeMismatch);
         }
-        let key =
-            VerifyingKey::from_bytes(&self.public_key).map_err(|_| ProofError::InvalidPublicKey)?;
-        let signature = Signature::from_bytes(&self.signature);
-        key.verify_strict(&Self::message(&self.challenge, transcript), &signature)
-            .map_err(|_| ProofError::InvalidSignature)
+        let key = alice_sign::PublicKey::from_bytes(&self.public_key)
+            .map_err(|_| ProofError::InvalidPublicKey)?;
+        let message = Self::message(&self.challenge, transcript);
+        if key.verify_strict(&message, &Signature(self.signature)) {
+            Ok(())
+        } else {
+            Err(ProofError::InvalidSignature)
+        }
     }
 
     /// `verify` with the additional requirement that the key inside the proof
@@ -287,6 +292,10 @@ impl fmt::Debug for Hex<'_> {
 mod tests {
     use super::*;
 
+    fn os_rng() -> rand_core::UnwrapErr<getrandom::SysRng> {
+        rand_core::UnwrapErr(getrandom::SysRng)
+    }
+
     fn id(n: u8) -> Identity {
         Identity::from_seed([n; 32])
     }
@@ -299,8 +308,8 @@ mod tests {
 
     #[test]
     fn identity_generate_differs_per_call() {
-        let a = Identity::generate(&mut rand_core::OsRng);
-        let b = Identity::generate(&mut rand_core::OsRng);
+        let a = Identity::generate(&mut os_rng());
+        let b = Identity::generate(&mut os_rng());
         assert_ne!(a.public_key(), b.public_key());
     }
 
@@ -310,12 +319,14 @@ mod tests {
         assert!(s.contains("public_key"));
         assert!(!s.contains("signing_key"));
         assert!(!s.contains("SigningKey"));
+        assert!(!s.contains("key_pair"));
+        assert!(!s.contains("KeyPair"));
     }
 
     #[test]
     fn challenge_random_differs() {
-        let a = Challenge::random(&mut rand_core::OsRng);
-        let b = Challenge::random(&mut rand_core::OsRng);
+        let a = Challenge::random(&mut os_rng());
+        let b = Challenge::random(&mut os_rng());
         assert_ne!(a, b);
     }
 
@@ -410,7 +421,7 @@ mod tests {
         let proof = ChallengeProof {
             public_key: me.public_key(),
             challenge: ch,
-            signature: bare.to_bytes(),
+            signature: bare.0,
         };
         assert_eq!(proof.verify(&ch, b"t"), Err(ProofError::InvalidSignature));
     }

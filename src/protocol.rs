@@ -11,7 +11,7 @@
 //!
 //! Author: Moroya Sakamoto
 
-use rand_core::{CryptoRng, RngCore};
+use rand_core::CryptoRng;
 
 use crate::event::{encounter_transcript, CrossingRecord, PresenceEvent, ProximityProof};
 use crate::identity::{Challenge, ChallengeProof, Identity};
@@ -83,7 +83,7 @@ pub struct ExchangeChallenges {
 impl ExchangeChallenges {
     /// Draw both challenges from a cryptographic RNG.
     #[must_use]
-    pub fn random<R: CryptoRng + RngCore>(rng: &mut R) -> Self {
+    pub fn random<R: CryptoRng>(rng: &mut R) -> Self {
         Self {
             for_a: Challenge::random(rng),
             for_b: Challenge::random(rng),
@@ -198,8 +198,8 @@ mod tests {
 
     #[test]
     fn challenges_random_differ() {
-        let a = ExchangeChallenges::random(&mut rand_core::OsRng);
-        let b = ExchangeChallenges::random(&mut rand_core::OsRng);
+        let a = ExchangeChallenges::random(&mut rand_core::UnwrapErr(getrandom::SysRng));
+        let b = ExchangeChallenges::random(&mut rand_core::UnwrapErr(getrandom::SysRng));
         assert_ne!(a, b);
         assert_ne!(a.for_a, a.for_b);
     }
