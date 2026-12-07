@@ -20,8 +20,8 @@ dependencies = [
 
 [[package]]
 name = "alice-sign"
-version = "0.3.0"
-source = "git+https://github.com/ext-sakamoro/ALICE-Sign?branch=main#8103766495e3288087fc7cfeeee7e302ed6a3dd7"
+version = "0.3.1"
+source = "git+https://github.com/ext-sakamoro/ALICE-Sign?branch=main#7e97f053dfd0fa50b1732a8203006f8cabdcd6de"
 dependencies = [
  "ed25519-dalek",
  "rand_core",
