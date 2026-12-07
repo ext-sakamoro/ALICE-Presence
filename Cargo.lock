@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "alice-det-math"
 version = "0.6.1"
-source = "git+https://github.com/ext-sakamoro/ALICE-DetMath?branch=main#fa1cf4793a0dfea253db5a2f2669ff12e6d16c0b"
+source = "git+https://github.com/ext-sakamoro/ALICE-DetMath?branch=main#61e1c66afcacc49a05c2707b79aec766a3008ab4"
 
 [[package]]
 name = "alice-presence"
